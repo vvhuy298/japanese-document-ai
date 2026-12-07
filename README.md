@@ -6,20 +6,21 @@
 
 [Read the engineering case study →](https://vvhuy298.github.io/japanese-document-ai/)
 
-![Chunker 0.16 ms per string](https://img.shields.io/badge/chunker-0.16%20ms%2Fstring-eb6c36?style=flat-square)
-![Regression checks 137 of 137](https://img.shields.io/badge/regression%20checks-137%2F137-2f6f4e?style=flat-square)
-![Registry page loads 92 percent cached](https://img.shields.io/badge/page%20loads%20cached-92%25-2d3142?style=flat-square)
-![Commits 35](https://img.shields.io/badge/commits-35-4f5d75?style=flat-square)
+![Chunker 0.16 ms per string, estimate](https://img.shields.io/badge/chunker-0.16%20ms%2Fstring%20%C2%B7%20estimate-eb6c36?style=flat-square)
+![Regression checks 137 of 137, not accuracy](https://img.shields.io/badge/regression%20checks-137%2F137%20%C2%B7%20not%20accuracy-2f6f4e?style=flat-square)
+![Registry page loads 92 percent cached, measured locally](https://img.shields.io/badge/page%20loads%20cached-92%25%20%C2%B7%20measured%20local-2d3142?style=flat-square)
 
 </div>
 
 ---
 
-**Status:** Built and used on test data. No labelled accuracy set yet; the 98/95/92% figures are targets.
+**Status:** Built and used on test data. No labelled accuracy set yet; the 98/95/92% figures are targets (Design target).
+
+**My role:** I was the only author of both systems: the design, the model prompts and schemas, the queue and scraping code, the chunker and the screens. The full breakdown is in [My role](https://vvhuy298.github.io/japanese-document-ai/#role).
 
 > This repository is the public write-up of two systems I designed and built alone. It covers the architecture, the design tradeoffs and the numbers I could measure. Source code and client data are private.
 
-## The problem
+## Why these workflows needed help
 
 Most of the code in both systems limits what the model is asked and checks what it says, because a model answers even when it has no evidence. On a handwritten delivery slip that can mean an invented phone number. On a trademark check it can mean an `NG` verdict with no registration behind it.
 
@@ -42,7 +43,7 @@ A CSV of product names is cut into chunks, scored by rules, looked up in a publi
 | | |
 |---|---|
 | **Rules first** | Sudachi classes `C2`, `C1`, `O` plus a YAML rule file. Result is the most severe of `NG`, `要確認`, `OK`. A `C2` chunk defaults to `要確認`, a place name relaxes it to `OK`, and a `C1` phrase of six or more characters is flagged. |
-| **Evidence before the model** | Registry URLs are built from the katakana reading. At most 8 hints (the longest in my logs had 7), 5 pages (10 in my first version) and 20,000 characters. No registration signal means the model never runs. |
+| **Evidence before the model** | Registry URLs are built from the katakana reading. At most 8 hints (the longest in my logs had 7, Measured — local), 5 pages (10 in my first version) and 20,000 characters. No registration signal means the model never runs. |
 | **NG needs proof** | A registration number plus at least two of class, owner and date. Code demotes an `NG` that cites no registration number, and raises a `C2` chunk to `NG` whenever its own registry page holds a registration number. |
 | **Cost control** | Dedupe by reading, 7-day page cache, daily quota of actual requests, batches split in half on failure. |
 
@@ -52,7 +53,7 @@ A CSV of product names is cut into chunks, scored by rules, looked up in a publi
 
 When Sudachi shreds an invented word, a dynamic-programming search scores each candidate split. Known proper nouns score `len² × 300 + 2000`, known common words `len² × 150`, unknown runs `len × 450`. The unknown score is linear on purpose, so a long unknown blob cannot beat a split that contains a known word.
 
-## Decisions
+## Why I made these choices
 
 | Decision | Instead of | Why |
 |---|---|---|
@@ -63,12 +64,12 @@ When Sudachi shreds an invented word, a dynamic-programming search scores each c
 | NG needs a registration number | Trusting the model's verdict | A wrong NG says a free name is taken. |
 | One attempt per waybill job | Queue retries | Retries produced duplicate-id errors and cost another model call. |
 
-## Verification
+## What I could verify
 
-- The two chunking regression scripts pass in a clean copy: 137 of 137 (19 reported strings, 8 linguistic cases, 100 bracket variants, 10 CSV regressions) and 37 of 37.
-- 10 pytest cases cover the guards. 48 of 50 PHPUnit methods for the waybill service pass on the last commit in a clean copy. The other two need a built frontend and a configured model key.
-- 5,000 generated names chunk in 0.81 s with no empty result. The run catches crashes and empty results and cannot tell me whether a split is right.
-- A scan of 10,208 strings flagged 19, all for length. Its only split check is a blacklist of five fragments.
+- The two chunking regression scripts pass in a clean copy: 137 of 137 (19 reported strings, 8 linguistic cases, 100 bracket variants, 10 CSV regressions) and 37 of 37 (Regression checks).
+- 10 pytest cases cover the guards. 48 of 50 PHPUnit methods for the waybill service pass on the last commit in a clean copy (Test count). The other two need a built frontend and a configured model key.
+- 5,000 generated names chunk in 0.81 s (Estimate) with no empty result. The run catches crashes and empty results and cannot tell me whether a split is right.
+- A scan of 10,208 strings flagged 19 (Regression checks), all for length. Its only split check is a blacklist of five fragments.
 
 Neither system has a labelled accuracy set. The write-up says so and lists the other limits.
 
