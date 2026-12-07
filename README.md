@@ -4,7 +4,7 @@
 
 **Two LLM pipelines for Japanese business documents. One reads photographed waybills. The other screens product names against a trademark registry.**
 
-[Read the full technical proposal →](https://vvhuy298.github.io/japanese-document-ai/)
+[Read the engineering case study →](https://vvhuy298.github.io/japanese-document-ai/)
 
 ![Chunker 0.16 ms per string](https://img.shields.io/badge/chunker-0.16%20ms%2Fstring-eb6c36?style=flat-square)
 ![Regression checks 137 of 137](https://img.shields.io/badge/regression%20checks-137%2F137-2f6f4e?style=flat-square)
@@ -14,6 +14,8 @@
 </div>
 
 ---
+
+**Status:** Built and used on test data. No labelled accuracy set yet; the 98/95/92% figures are targets.
 
 > This repository is the public write-up of two systems I designed and built alone. It covers the architecture, the design tradeoffs and the numbers I could measure. Source code and client data are private.
 
@@ -78,7 +80,7 @@ Neither system has a labelled accuracy set. The write-up says so and lists the o
 
 | Path | What |
 |---|---|
-| [`docs/index.html`](docs/index.html) | The full technical proposal, published with GitHub Pages |
+| [`docs/index.html`](docs/index.html) | The full engineering case study, published with GitHub Pages |
 | [`docs/diagrams/`](docs/diagrams) | Diagram images used above |
 
 ---

@@ -92,8 +92,9 @@ footer { margin-top: 72px; padding-top: 16px; border-top: 1px solid var(--rule);
 <body>
 <main class="wrap">
 
-<p class="eyebrow">Technical proposal · Applied LLM systems</p>
+<p class="eyebrow">Engineering case study · Applied LLM systems</p>
 <h1>LLM pipelines for Japanese business documents</h1>
+<p class="note" style="margin:0 0 14px"><b>Status:</b> Built and used on test data. No labelled accuracy set yet; the 98/95/92% figures are targets.</p>
 <p class="lede">Two systems I built alone between December 2025 and February 2026. One reads photographed delivery waybills into database rows, the other checks product names against a public trademark registry. In both, plain code prepares what the model sees and checks what comes back.</p>
 
 <section class="stats" aria-label="Key figures">
@@ -612,7 +613,6 @@ unknown run                    len × 450        (linear on purpose)</pre>
 
 <h2 id="role"><span class="n">10</span>My role</h2>
 <p>I was the only author of both repositories: 9 commits from 14 January to 11 February 2026 for the waybill reader, 26 from 12 December 2025 to 16 February 2026 for the trademark checker. In git that is about 8,700 lines added in the first and 12,000 in the second, with lock files, generated assets and sample data left out. I wrote the waybill design document (282 lines in the first commit) and the schema and prompt contract. I wrote the queue job and its timeouts, the scraping engine, the quota file and the install and deploy scripts. The chunker grew from 273 to 1,722 lines over 11 commits, the model client from 612 to 2,247 and the API module from 540 to 1,039. I also wrote the verification screen and the report exporter.</p>
-<p>I worked with an AI coding assistant for exploration and audits. Some of the audit reports in the repository came from it, and I used them as review input.</p>
 
 <h2 id="limits"><span class="n">11</span>Limits and next steps</h2>
 <ul>
@@ -626,7 +626,7 @@ unknown run                    len × 450        (linear on purpose)</pre>
   <li><b>Chunker limit.</b> An all-katakana store-chain name of eight characters came back as two chunks in my run. I have not traced the cause. When a known brand is split in two, each half is looked up on its own and neither carries the full brand reading.</li>
 </ul>
 
-<footer>Japanese Document AI · technical proposal · © 2026 Huy Văn · CC BY 4.0</footer>
+<footer>Japanese Document AI · engineering case study · © 2026 Huy Văn · CC BY 4.0</footer>
 </main>
 </body>
 </html>
