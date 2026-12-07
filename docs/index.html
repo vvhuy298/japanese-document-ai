@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Japanese Document AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --paper: #f5f5f5; --paper-2: #ececec; --card: #ffffff;
+  --ink: #2d3142; --muted: #4f5d75; --soft: #7a8399;
+  --rule: rgba(45,49,66,0.12); --rule-solid: #bfc0c0;
+  --accent: #eb6c36; --accent-tint: rgba(235,108,54,0.08); --link: #2e5aa8;
+  --sans: 'Geist', system-ui, -apple-system, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.7 var(--sans); overflow-wrap: break-word; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 56px 24px 72px; }
+.eyebrow { font: 500 11px/1.4 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+h1 { font: 400 clamp(34px, 5vw, 54px)/1.08 var(--serif); letter-spacing: -.02em; margin: 0 0 18px; max-width: 20ch; }
+.lede { font-size: 19px; line-height: 1.6; color: var(--muted); max-width: 62ch; margin: 0 0 36px; }
+h2 { font: 400 32px/1.15 var(--serif); letter-spacing: -.01em; margin: 72px 0 8px; display: flex; gap: 14px; align-items: baseline; }
+h2 .n { font: 500 12px var(--mono); letter-spacing: .12em; color: var(--accent); }
+h3 { font: 600 17px/1.4 var(--sans); margin: 28px 0 8px; }
+p { margin: 0 0 14px; max-width: 72ch; }
+.sub { color: var(--muted); margin-bottom: 22px; }
+ul { margin: 0 0 16px; padding-left: 20px; max-width: 72ch; }
+li { margin: 0 0 8px; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+code { background: var(--paper-2); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+pre { font: 13px/1.6 var(--mono); background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; overflow-x: auto; margin: 0 0 16px; }
+b, strong { font-weight: 600; }
+
+.stats { display: grid; grid-template-columns: 1.15fr 1fr 1fr 0.9fr 1.05fr; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); }
+.stat { padding: 18px 20px; border-left: 1px solid var(--rule); }
+.stat:first-child { border-left: 0; }
+.stat .v { font: 400 36px/1 var(--serif); letter-spacing: -.02em; }
+.stat .v.accent { color: var(--accent); }
+.stat .k { font: 500 10px/1.5 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
+
+.cards { display: grid; gap: 14px; grid-template-columns: 1.1fr 1fr 0.9fr; margin: 18px 0; }
+.cards.two { grid-template-columns: 1.1fr 0.9fr; }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 18px 20px; }
+.card h3 { margin: 0 0 6px; display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.card p, .card li { font-size: 15px; }
+.card p:last-child, .card ul:last-child { margin-bottom: 0; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.accent { background: var(--accent); }
+.dot.ink { background: var(--ink); }
+
+figure { margin: 22px 0 10px; }
+.diagram-container { width: 100%; overflow-x: auto; background: var(--paper); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.diagram-container svg { display: block; width: 100%; }
+.scroll-hint { display: none; font: 500 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); margin: 0 0 6px; }
+@media (max-width: 1100px) { .scroll-hint { display: block; } }
+figcaption { font: italic 400 16px/1.5 var(--serif); color: var(--muted); margin-top: 10px; max-width: 80ch; }
+
+.table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 6px; margin: 18px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.6; }
+th, td { text-align: left; vertical-align: top; padding: 11px 14px; border-top: 1px solid var(--rule); overflow-wrap: break-word; }
+thead th { border-top: 0; font: 500 10.5px/1.5 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); background: var(--paper-2); }
+th[scope=row] { font-weight: 600; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+tr.total td, tr.total th { font-weight: 600; border-top: 1px solid var(--rule-solid); }
+.note { font-size: 13.5px; color: var(--soft); max-width: 80ch; }
+.callout { border-left: 2px solid var(--accent); padding: 4px 0 4px 18px; margin: 22px 0; font: italic 400 21px/1.45 var(--serif); color: var(--ink); max-width: 60ch; }
+footer { margin-top: 72px; padding-top: 16px; border-top: 1px solid var(--rule); font: 12px var(--mono); color: var(--soft); }
+
+@media (max-width: 860px) {
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stat { border-left: 0; border-top: 1px solid var(--rule); }
+  .stat:nth-child(-n+2) { border-top: 0; }
+  .stat:nth-child(even) { border-left: 1px solid var(--rule); }
+  .cards, .cards.two { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .wrap { padding: 32px 16px 48px; }
+  h2 { font-size: 27px; margin-top: 56px; }
+  .lede { font-size: 17px; }
+}
+@media print {
+  body { background: #fff; }
+  .diagram-container { overflow: visible; }
+  .diagram-container svg { min-width: 0 !important; }
+  h2, figure, .card, tr { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<p class="eyebrow">Technical proposal · Applied LLM systems</p>
+<h1>LLM pipelines for Japanese business documents</h1>
+<p class="lede">Two systems I built alone between December 2025 and February 2026. One reads photographed delivery waybills into database rows, the other checks product names against a public trademark registry. In both, plain code prepares what the model sees and checks what comes back.</p>
+
+<section class="stats" aria-label="Key figures">
+  <div class="stat"><div class="v accent">0.16 ms</div><div class="k">Mean chunker time per string, 5,000 strings in 0.81 s</div></div>
+  <div class="stat"><div class="v">137 / 137</div><div class="k">Regression checks passing for chunking feedback</div></div>
+  <div class="stat"><div class="v">92%</div><div class="k">Registry page loads served from cache in dev logs</div></div>
+  <div class="stat"><div class="v">2.8</div><div class="k">Registry requests per input, against a budget of 10</div></div>
+  <div class="stat"><div class="v">35</div><div class="k">Commits in the two repos, 9 and 26, under my name</div></div>
+</section>
+
+<h2 id="problem"><span class="n">01</span>Two documents, one approach</h2>
+<p>The first system, the waybill reader, takes a phone photo of a Japanese delivery slip. These slips mix printed forms with handwriting, and the data entry behind them is slow. The reader extracts the tracking number, package count, recipient name, postal code, address, phone, contents and delivery slot. A warehouse operator then compares the photo with the extracted fields and approves or corrects them.</p>
+<p>The second system, the trademark checker, takes a CSV of product names and says for each one whether the name is clear (<code>OK</code>), needs a human look (<code>要確認</code>) or collides with an existing registration (<code>NG</code>). A product name such as a brand, a flavour and a category word run together in one string has to be cut into the parts that could each be registered, and each part has to be looked up.</p>
+<p>Most of the code in both systems limits what the model is asked and checks what it says, because a language model answers even when it has no evidence. On a waybill that can mean an invented phone number. On a trademark check it can mean an <code>NG</code> verdict with no registration behind it.</p>
+
+<h2 id="waybill"><span class="n">02</span>Pipeline one: the waybill reader</h2>
+<p class="sub">Laravel 12 on PHP 8.4, Vue 3, MySQL JSON columns, a Redis queue with Horizon. First commit on 14 January 2026, nine commits to 11 February.</p>
+<figure>
+<p class="scroll-hint" aria-hidden="true">Scroll sideways to see the full diagram →</p>
+<div class="diagram-container">
+<svg viewBox="0 0 1060 508" style="min-width:1060px" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="wb-title wb-desc">
+  <title id="wb-title">Waybill extraction pipeline</title>
+  <desc id="wb-desc">An operator uploads a waybill photo to an upload API, which dispatches a queue job. The job calls an OCR provider interface that routes to a generative reader with a stored prompt and strict schema, or to an optional trained document extractor. Both return the same JSON shape into the waybills table. The verify screen shows the photo beside the form and approved rows go to an Excel export.</desc>
+  <defs>
+    <marker id="wb-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#f5f5f5"/>
+  <!-- arrows first -->
+  <line x1="190" y1="96" x2="270" y2="96" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#wb-arrow)"/>
+  <rect x="209" y="76" width="43" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="230" y="85" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">UPLOAD</text>
+  <line x1="440" y1="96" x2="520" y2="96" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#wb-arrow)"/>
+  <rect x="452" y="76" width="56" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="480" y="85" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">DISPATCH</text>
+  <line x1="690" y1="96" x2="770" y2="96" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#wb-arrow)"/>
+  <rect x="706" y="76" width="49" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="730" y="85" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">EXTRACT</text>
+  <line x1="800" y1="128" x2="800" y2="208" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#wb-arrow)"/>
+  <rect x="808" y="162" width="87" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="812" y="171" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.06em">STRICT SCHEMA</text>
+  <line x1="935" y1="128" x2="935" y2="208" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#wb-arrow)"/>
+  <rect x="943" y="162" width="56" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="947" y="171" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.06em">ENTITIES</text>
+  <line x1="800" y1="272" x2="800" y2="352" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#wb-arrow)"/>
+  <rect x="808" y="306" width="99" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="812" y="315" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.06em">SAME JSON SHAPE</text>
+  <line x1="935" y1="272" x2="935" y2="352" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#wb-arrow)"/>
+  <line x1="770" y1="384" x2="690" y2="384" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#wb-arrow)"/>
+  <rect x="709" y="364" width="43" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="730" y="373" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">REVIEW</text>
+  <line x1="520" y1="384" x2="440" y2="384" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#wb-arrow)"/>
+  <rect x="452" y="364" width="56" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="480" y="373" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">APPROVED</text>
+  <!-- nodes -->
+  <g>
+  <rect x="40" y="64" width="150" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="40" y="64" width="150" height="64" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+  <rect x="48" y="70" width="32" height="12" rx="2" fill="none" stroke="rgba(122,131,153,0.5)" stroke-width="0.8"/>
+  <text x="64" y="79" fill="#7a8399" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+  <text x="115" y="100" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Operator</text>
+  <text x="115" y="116" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">phone or desktop</text>
+  </g>
+  <g>
+  <rect x="270" y="64" width="170" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="270" y="64" width="170" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="278" y="70" width="27" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+  <text x="291" y="79" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+  <text x="355" y="100" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Upload API</text>
+  <text x="355" y="116" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">image check · provider id</text>
+  </g>
+  <g>
+  <rect x="520" y="64" width="170" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="520" y="64" width="170" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="528" y="70" width="27" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+  <text x="541" y="79" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">JOB</text>
+  <text x="605" y="100" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Queue job</text>
+  <text x="605" y="116" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">one try · 360 s limit</text>
+  </g>
+  <g>
+  <rect x="770" y="64" width="240" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="770" y="64" width="240" height="64" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
+  <rect x="778" y="70" width="32" height="12" rx="2" fill="none" stroke="rgba(235,108,54,0.5)" stroke-width="0.8"/>
+  <text x="794" y="79" fill="#eb6c36" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SEAM</text>
+  <text x="890" y="100" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">OCR provider interface</text>
+  <text x="890" y="116" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">extractData(image) → fields</text>
+  </g>
+  <g>
+  <rect x="650" y="208" width="170" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="650" y="208" width="170" height="64" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
+  <rect x="658" y="214" width="27" height="12" rx="2" fill="none" stroke="rgba(235,108,54,0.5)" stroke-width="0.8"/>
+  <text x="671" y="223" fill="#eb6c36" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
+  <text x="735" y="244" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Generative reader</text>
+  <text x="735" y="260" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">stored prompt · schema</text>
+  </g>
+  <g>
+  <rect x="850" y="208" width="170" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="850" y="208" width="170" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+  <rect x="858" y="214" width="37" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+  <text x="876" y="223" fill="#7a8399" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">MODEL</text>
+  <text x="935" y="244" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Document extractor</text>
+  <text x="935" y="260" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">trained · uncommitted</text>
+  </g>
+  <g>
+  <rect x="770" y="352" width="240" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="770" y="352" width="240" height="64" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+  <rect x="778" y="358" width="24" height="12" rx="2" fill="none" stroke="rgba(79,93,117,0.5)" stroke-width="0.8"/>
+  <text x="790" y="367" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+  <text x="890" y="388" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Waybills table</text>
+  <text x="890" y="404" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">status · fields · raw JSON</text>
+  </g>
+  <g>
+  <rect x="520" y="352" width="170" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="520" y="352" width="170" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="528" y="358" width="24" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+  <text x="540" y="367" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+  <text x="605" y="388" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Verify screen</text>
+  <text x="605" y="404" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">image beside the form</text>
+  </g>
+  <g>
+  <rect x="270" y="352" width="170" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="270" y="352" width="170" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="278" y="358" width="27" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+  <text x="291" y="367" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CLI</text>
+  <text x="355" y="388" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Excel export</text>
+  <text x="355" y="404" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">image · fields · raw JSON</text>
+  </g>
+  <!-- legend strip -->
+  <line x1="40" y1="456" x2="1020" y2="456" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+  <text x="40" y="480" fill="#2d3142" font-size="8" font-weight="500" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+  <rect x="104" y="471" width="14" height="10" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36"/>
+  <text x="124" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Core of this design</text>
+  <rect x="245" y="471" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142"/>
+  <text x="265" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Service</text>
+  <rect x="327" y="471" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75"/>
+  <text x="347" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">State store</text>
+  <rect x="429" y="471" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#7a8399"/>
+  <text x="449" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">People</text>
+  <rect x="506" y="471" width="14" height="10" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)"/>
+  <text x="526" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Provider or model</text>
+  <line x1="637" y1="476" x2="657" y2="476" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#wb-arrow)"/>
+  <text x="665" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Data flow</text>
+  <line x1="737" y1="476" x2="757" y2="476" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#wb-arrow)"/>
+  <text x="765" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Optional path</text>
+</svg>
+</div>
+<figcaption>Both readers return the same array shape, so the queue job, the table and the verify screen cannot tell which one produced a row.</figcaption>
+</figure>
+
+<p>An upload creates a row with status <code>pending</code> and dispatches a queue job. The job moves the row to <code>processing</code>, sends the image to the reader, and stores both the parsed fields in typed columns and the raw model output in a JSON column. The row ends as <code>review_required</code> or <code>failed</code>. An operator opens the verify screen, which shows the photo (zoom, rotate, pinch) beside the form, edits what is wrong and approves the row, which sets <code>completed</code>. A console command exports non-pending rows to Excel with an 80-pixel thumbnail of each slip next to the fields and the raw JSON.</p>
+
+<h3>The model gets a stored prompt and a strict schema</h3>
+<p>The reading rules live in a prompt stored on the model platform and referenced by id from an environment variable. The draft in my design document tells the model to use the postal code to resolve unclear kanji in a city or ward name, to correct obvious address typos, and to return null for anything illegible instead of guessing a phone or tracking number. Storing the prompt there lets me change a rule without a release. The cost is that the prompt is not under version control in this repository, which I list under limits.</p>
+<p>The request also carries a JSON schema in strict mode. Every field is declared as string or null and listed as required. This is deliberate. In strict mode the model must emit every required key, and a field typed as plain string pushes it to make something up. With null allowed, an unreadable field comes back as null and the operator sees an empty box.</p>
+<pre>{ tracking_number, package_count,
+  recipient: { name, postal_code, address, phone },
+  contents,
+  delivery_schedule: { date, time_slot } }       each leaf: string or null</pre>
+
+<h3>A mismatch between prompt and schema</h3>
+<p>The first schema used the key names of my database (<code>zip_code</code>, <code>contents_remarks</code>) while the stored prompt described <code>postal_code</code> and <code>contents</code>. The schema and the prompt then described the same field under two names. On 20 January I renamed the two keys in the schema to match the prompt and added a small mapping step that renames them back before anything reaches the database. A unit test feeds a response using the prompt's names and asserts the internal names come out. The repository does not record which output sent me looking, and the commit message is only "update", so I can show the diff and the test but not the failing response.</p>
+
+<h3>Photos from phones</h3>
+<p>Phone photos often arrive as HEIC, and the server's image rule accepts only jpg, jpeg, png, gif, bmp and webp. The upload screen therefore converts HEIC to JPEG in the browser at quality 0.8 before sending, shows a converting state, and stops with a message if the conversion fails. That code is in the first commit. I have no record of a HEIC file failing at the model or at the verify screen, so I cannot say which would have broken first.</p>
+<p>The upload limit was 10 MB in the app. On 20 January I raised nginx and PHP to 50 MB, with a 600-second execution limit, and on 22 January I raised the app rule to 50 MB with the comment "to match server config". Nothing in the history says which upload prompted it. The two photos in my local log are about 1.8 and 2.2 MB, so 50 MB is far above anything I measured.</p>
+<h3>Timeouts and retries</h3>
+<p>The first version set the HTTP timeout to 60 seconds. On 22 January I raised it to 300 and limited jobs to one attempt. A local log from 26 January shows that 60 would have been too short for the generative reader: the job's own timer reports 132.6 seconds for one call. The timestamps around that line are 28 minutes apart, so I treat the figure as unreliable, and I do not have the call that made me change the limit. The trained extractor in the same log needed 15.9 to 28.6 seconds on photos of about 1.8 and 2.2 MB.</p>
+<p>The job limit has to stay above the HTTP timeout. In the committed code I set it to 180 seconds, under the 300-second HTTP timeout, so the queue could kill a call that was still waiting. I fixed that while adding the second reader (HTTP 300, job 360). The fix is one of the changes still uncommitted.</p>
+<p>Jobs get one attempt because retries produced duplicate UUID errors, as the comment on the setting says. The error text is not in the repository. The only unique <code>uuid</code> column in the migrations belongs to the failed-jobs table, which may be the source, and I have not confirmed it. A second automatic read also costs another model call. The API has no route that re-dispatches a job, so reading a photo again means uploading it again or dispatching by hand.</p>
+<p>The response parser walks the output items and joins the text of the assistant message parts instead of reading index 0. I wrote it that way in the first commit. A response I logged on 26 January shows why: the first output item is a reasoning item and the text sits in the second. An empty output, or output that is not valid JSON, raises an error that keeps the raw text, and the row becomes <code>failed</code> with the message stored on it.</p>
+
+<h3>One interface, two kinds of reader</h3>
+<p>Generative reading needs no training data, which is why it came first. To be able to compare against a trained model, I added a second reader behind the same interface: a trained document extractor with the same field list. A factory picks the reader from configuration or from a per-upload parameter. A Markdown runbook I wrote for non-engineers describes labelling, a train, test and golden split, and a 10%, 50%, 100% rollout. Its targets are exact match of at least 98% for tracking number, postal code and phone, 95% for the name and 92% for the address, with rollback if a key field loses more than two points or the review rate rises by more than 30%. The runbook lists them as proposed targets, and I have no measured results against them. I ran the second reader three times on my machine on 26 January.</p>
+
+<h2 id="trademark"><span class="n">03</span>Pipeline two: the trademark checker</h2>
+<p class="sub">FastAPI, Vue 3 with Naive UI, Sudachi for tokenisation, httpx with a headless-browser fallback for fetching. First commit 12 December 2025, 26 commits to 16 February 2026.</p>
+<figure>
+<p class="scroll-hint" aria-hidden="true">Scroll sideways to see the full diagram →</p>
+<div class="diagram-container">
+<svg viewBox="0 0 1060 508" style="min-width:1060px" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="tm-title tm-desc">
+  <title id="tm-title">Trademark screening pipeline</title>
+  <desc id="tm-desc">A CSV upload job feeds a chunker built on Sudachi, then a rule scorer. An evidence collector builds registry URLs from the readings, checks a page cache and fetches from a public registry on a miss. When registration evidence exists the collected pages go to an answer model with a strict schema, and output guards align the verdicts before an HTML and Excel report. Rows with no registration signal skip the model and go straight to the report as needs-checking.</desc>
+  <defs>
+    <marker id="tm-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#f5f5f5"/>
+  <!-- arrows first -->
+  <line x1="230" y1="96" x2="310" y2="96" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#tm-arrow)"/>
+  <rect x="255" y="76" width="31" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="270" y="85" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ROWS</text>
+  <line x1="490" y1="96" x2="570" y2="96" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#tm-arrow)"/>
+  <rect x="509" y="76" width="43" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="530" y="85" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CHUNKS</text>
+  <line x1="660" y1="128" x2="660" y2="208" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#tm-arrow)"/>
+  <rect x="668" y="162" width="62" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="672" y="171" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.06em">HINTS ≤ 8</text>
+  <line x1="750" y1="240" x2="830" y2="240" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#tm-arrow)"/>
+  <rect x="769" y="220" width="43" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="790" y="229" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">LOOKUP</text>
+  <line x1="920" y1="272" x2="920" y2="352" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#tm-arrow)"/>
+  <rect x="928" y="306" width="31" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="932" y="315" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.06em">MISS</text>
+  <line x1="570" y1="240" x2="490" y2="240" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#tm-arrow)"/>
+  <rect x="502" y="220" width="56" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="530" y="229" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">EVIDENCE</text>
+  <line x1="310" y1="240" x2="230" y2="240" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#tm-arrow)"/>
+  <rect x="242" y="220" width="56" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="270" y="229" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">VERDICTS</text>
+  <line x1="140" y1="272" x2="140" y2="352" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#tm-arrow)"/>
+  <rect x="148" y="306" width="43" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="152" y="315" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.06em">MERGED</text>
+  <path d="M 660 272 V 376 Q 660 384 652 384 H 232" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#tm-arrow)"/>
+  <rect x="371" y="364" width="142" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="442" y="373" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NO REGISTRATION SIGNAL</text>
+  <!-- nodes -->
+  <g>
+  <rect x="50" y="64" width="180" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="50" y="64" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="58" y="70" width="27" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+  <text x="71" y="79" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+  <text x="140" y="100" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">CSV upload job</text>
+  <text x="140" y="116" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">FastAPI queue · restart-safe</text>
+  </g>
+  <g>
+  <rect x="310" y="64" width="180" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="310" y="64" width="180" height="64" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
+  <rect x="318" y="70" width="27" height="12" rx="2" fill="none" stroke="rgba(235,108,54,0.5)" stroke-width="0.8"/>
+  <text x="331" y="79" fill="#eb6c36" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">NLP</text>
+  <text x="400" y="100" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Chunker</text>
+  <text x="400" y="116" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Sudachi + lattice recovery</text>
+  </g>
+  <g>
+  <rect x="570" y="64" width="180" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="570" y="64" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="578" y="70" width="37" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+  <text x="596" y="79" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">RULES</text>
+  <text x="660" y="100" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Rule scorer</text>
+  <text x="660" y="116" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">YAML · NG &gt; 要確認 &gt; OK</text>
+  </g>
+  <g>
+  <rect x="570" y="208" width="180" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="570" y="208" width="180" height="64" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
+  <rect x="578" y="214" width="42" height="12" rx="2" fill="none" stroke="rgba(235,108,54,0.5)" stroke-width="0.8"/>
+  <text x="599" y="223" fill="#eb6c36" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SCRAPE</text>
+  <text x="660" y="244" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Evidence collector</text>
+  <text x="660" y="260" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">readings → registry URLs</text>
+  </g>
+  <g>
+  <rect x="830" y="208" width="180" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="830" y="208" width="180" height="64" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+  <rect x="838" y="214" width="37" height="12" rx="2" fill="none" stroke="rgba(79,93,117,0.5)" stroke-width="0.8"/>
+  <text x="856" y="223" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CACHE</text>
+  <text x="920" y="244" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Page cache</text>
+  <text x="920" y="260" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">7 days · negative cache</text>
+  </g>
+  <g>
+  <rect x="830" y="352" width="180" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="830" y="352" width="180" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+  <rect x="838" y="358" width="27" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+  <text x="851" y="367" fill="#7a8399" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+  <text x="920" y="388" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Public registry</text>
+  <text x="920" y="404" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">via a text-reader proxy</text>
+  </g>
+  <g>
+  <rect x="310" y="208" width="180" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="310" y="208" width="180" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+  <rect x="318" y="214" width="27" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+  <text x="331" y="223" fill="#7a8399" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
+  <text x="400" y="244" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Answer model</text>
+  <text x="400" y="260" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">strict JSON schema</text>
+  </g>
+  <g>
+  <rect x="50" y="208" width="180" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="50" y="208" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="58" y="214" width="32" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+  <text x="74" y="223" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CODE</text>
+  <text x="140" y="244" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Output guards</text>
+  <text x="140" y="260" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">demote · promote · align</text>
+  </g>
+  <g>
+  <rect x="50" y="352" width="180" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="50" y="352" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="58" y="358" width="27" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+  <text x="71" y="367" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
+  <text x="140" y="388" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">HTML + Excel</text>
+  <text x="140" y="404" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">registrations highlighted</text>
+  </g>
+  <!-- legend strip -->
+  <line x1="40" y1="456" x2="1020" y2="456" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+  <text x="40" y="480" fill="#2d3142" font-size="8" font-weight="500" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+  <rect x="104" y="471" width="14" height="10" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36"/>
+  <text x="124" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Core of this design</text>
+  <rect x="245" y="471" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142"/>
+  <text x="265" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Service</text>
+  <rect x="327" y="471" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75"/>
+  <text x="347" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">State store</text>
+  <rect x="429" y="471" width="14" height="10" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)"/>
+  <text x="449" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">External service</text>
+  <line x1="555" y1="476" x2="575" y2="476" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#tm-arrow)"/>
+  <text x="583" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Data flow</text>
+  <line x1="655" y1="476" x2="675" y2="476" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#tm-arrow)"/>
+  <text x="683" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Skips the model</text>
+</svg>
+</div>
+<figcaption>The model is the last step and only runs when a registration signal exists. Rows without one skip it and go to the report as needs-checking.</figcaption>
+</figure>
+
+<p>A CSV upload becomes a job in an in-memory queue, and the job list is also written to a JSON file. When the server restarts, any job still marked pending or processing is put back on the queue, or marked failed if its upload file is gone. This stopped the history page from showing "processing" forever after a restart. The page itself shows a just-uploaded file as pending straight away from a local cache and polls the job list every five seconds.</p>
+
+<h3>Rules decide first</h3>
+<p>Each chunk gets a class from Sudachi's part-of-speech data. <code>C2</code> means a proper noun or a foreign word, the kind of token most likely to be a registered mark. <code>C1</code> is a verb or adjective phrase, and <code>O</code> is a generic or descriptive word. A YAML rule file adds prohibited keywords, known works, generic words that were reviewed, and phrase variants. The result for a whole name is the most severe of the chunk results, in the order <code>NG</code>, <code>要確認</code>, <code>OK</code>. Three rules carry the thresholds. A <code>C2</code> chunk is <code>要確認</code> by default, and the rule's note says it is a proper-noun or foreign-word candidate worth a further look. A place name relaxes it back to <code>OK</code>, because the note says a place name is probably outside trademark protection. A <code>C1</code> phrase of six or more characters is flagged, and its note reads "long descriptive phrase, check to be safe". The six is in the first commit and no later commit touches it. All of this runs without a network call.</p>
+
+<h3>Evidence before the model</h3>
+<p>The collector builds search hints from the katakana reading of each chunk. A hint must be 3 to 60 characters, which also excludes very short strings that would match too much. There are at most 8 hints per name, ordered by class (<code>C2</code> before <code>C1</code> before <code>O</code>), then by length, with the reading of the whole name last. The cap bounds the lookups per name. The longest hint list in my logs had 7 entries, so the cap cut nothing in those runs.</p>
+<p>For each hint the collector builds the registry's listing URL directly from the reading. That page links to the individual registration records, and the collector follows those links, up to five pages in total. The five was 10 in my first version and I halved it on 16 December. A search engine is used only when no page showed a registration signal or none showed class 30. Each page is cut down before it goes anywhere. Boilerplate lines are dropped and the registration table is kept with rows for class 30 (coffee, rice, bread and confectionery, the class the sample product names belong to) moved to the top. The whole context is capped at 20,000 characters. The constant has been in the code since the first commit, with a comment that it limits the context sent to the model.</p>
+<p>A page counts as showing a registration when it matches a registration number, which means "登録" followed by five or more digits, or a filing number in the same shape. If no page matches, the row never reaches the model. It is marked <code>要確認</code> with a note that separates "the registry page reported zero hits" from "no usable third-party data was found".</p>
+
+<h3>The model summarises, and a verdict needs a number</h3>
+<p>The prompt makes the model a reviewer of the supplied pages and nothing else. It may judge only the input text and chunks. The prompt declares the page text to be reference data and tells the model to ignore any instruction found inside it. A verdict of <code>NG</code> is allowed only when a registration number is present and at least two of class, owner and date back it up. Anything weaker is <code>要確認</code>. The one exception is a <code>C2</code> chunk whose own reading has a registration number in the context, where <code>NG</code> is preferred. Matching uses the katakana reading as the key, so hiragana, kanji, long-vowel and full-width variants of one word count as one word.</p>
+<pre>NG        registration number  AND  at least 2 of { class, owner, date }, from the pages
+要確認    anything less, or a number that does not match this chunk's reading
+OK        no evidence either way and the rules raised nothing</pre>
+<p>The reply must follow a strict JSON schema with an enum for the decision, and the model must return one entry per input chunk, in order, with the surface string unchanged.</p>
+
+<h3>Guards after the model</h3>
+<p>I do not trust the reply to follow the prompt, so code checks it in both directions. An <code>NG</code> without a registration number in its notes is demoted to <code>要確認</code>, both for the whole name and for each chunk, and a chunk is only allowed to keep <code>NG</code> if its own reading had a registration in its own context. In the other direction, if a chunk's own context holds a registration number, a "not found" note on that chunk is removed and replaced by one built from the registry row, and a <code>C2</code> chunk is raised to <code>NG</code>.</p>
+<p>Across rows, chunks that share a reading get one outcome per batch: the highest decision, then the one with a registration number, then the longer note. Two rows that contain the same brand word can no longer show different verdicts in one report.</p>
+
+<h3>Batching and cost control</h3>
+<p>Before any fetch, rows are deduplicated by the readings of their chunks and their search hints, so two rows that differ only in script (hiragana, katakana or kanji for the same words) are looked up once. A word shared by different names is covered by the page cache instead. Batches hold at most 10 items and an estimated 45,000 tokens, with a 0.6 second pause between calls. These are defaults in the settings file, which clamps the token cap to between 1,000 and 60,000. Nothing in the repository ties them to a measured limit, and no rate-limit error from the model API appears in my logs. The largest single message I logged was about 20,400 estimated tokens, so the token cap never triggered a split in those runs. The estimate uses a tokenizer when available and one quarter of the character count when not.</p>
+<p>A batch is split in half and retried when it is over the token estimate, when the call raises, when the reply is not a list, or when the reply has a different number of items than were sent. One bad batch then does not fail the whole file. The two splits in my logs were both item-count mismatches, in a run where the model's reply was a canned one-item response whose notes read "fake note". Three items split into one and two, the two split into one and one, and each single item then came back as asked. They show the split path working, and I have no case from a real model reply. A dry-run switch writes the exact request to disk without sending it. I added that on 18 December to inspect and replay what the model would see.</p>
+
+<h3>The fetching layer</h3>
+<p>On 13 February I moved fetching into three new files (an httpx client, a browser fallback and the engine, 829 lines in all), with a fourth for the quota. The old path made one try by default and never remembered a failure. The new first path is httpx with three retries, exponential backoff from 400 ms to 4 s plus up to 250 ms of jitter, and an 8 second timeout. It limits itself to 6 concurrent requests and 1 request per second per host. A 403, a 429 or a timeout goes into a negative cache for 180 seconds. Five failures in a row open a per-host circuit breaker for 120 seconds, after which a single trial request goes through before the circuit closes again. The 180, the 5 and the 120 are defaults in the settings file. The engine keeps in-memory counters for both events and writes nothing to the log, so I have no count of how often they fired.</p>
+<p>When the first path fails, or returns a page shorter than 180 characters, a headless browser tries the URL, at most twice per job. Pages in my logs were never shorter than 4,315 characters across 732 successful loads. I never captured a short body, so 180 is a guard with no measured boundary behind it. The cap of two bounds the browser to 30 seconds per job at its 15 second page timeout. The logs do not record when the fallback ran. Pages are cached on disk for seven days.</p>
+<p>The 16 February log shows the old path failing: 20 of its 103 page loads failed, every one with HTTP 429, on the registry, two other sites and the search page. The new engine is selected by a setting and the example config still has it set to the old path, which is why both appear in that log. The two log folders hold 649 page loads on the new engine, 85 from the network and the rest from the cache, and none failed. The jobs had different inputs and the cache warmed up between runs, so this is an observation from logs with nothing controlled.</p>
+<p>I read registry pages through a hosted text-reader proxy, a choice from the first commit. The code comment says it returns clean text, and the registry pages need no HTML parser. The HTML library in the requirements is used only by a report backfill script. The price is a third party on the request path. The browser fallback is given the registry URL itself and goes to it directly.</p>
+<p>A daily quota file counts the requests that actually ran, against a safe limit of 20,000. It is written to a temporary file and renamed into place, and committing the same job twice returns the first count, so a retry cannot double-charge the day.</p>
+
+<h2 id="chunker"><span class="n">04</span>The chunker</h2>
+<p class="sub">1,722 lines, touched by 11 of the 26 commits. It contains no model call, and its splits decide which strings reach the registry.</p>
+<p>A name such as "ABC あおぞらせんべい（限定版）" has a Latin brand, a rice-cracker word and a bracketed edition note. The pieces to look up are the brand and the cracker word. The edition note is not a candidate. Japanese has no spaces, and a tokenizer trained on running text splits invented brand words into fragments. A search for each fragment finds unrelated registrations or none.</p>
+<figure>
+<p class="scroll-hint" aria-hidden="true">Scroll sideways to see the full diagram →</p>
+<div class="diagram-container">
+<svg viewBox="0 0 1060 508" style="min-width:1060px" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ck-title ck-desc">
+  <title id="ck-title">Chunker decision flow</title>
+  <desc id="ck-desc">A text is normalised, split on brackets and connectors, and tokenised by Sudachi in longest-unit mode. The pieces are scored good against bad. If the pieces are trusted they go straight to post-processing. Otherwise a lattice search recovers a split from word scores, falling back to one unknown chunk, and the result goes to post-processing and then to chunks with surface, reading and class.</desc>
+  <defs>
+    <marker id="ck-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#f5f5f5"/>
+  <!-- arrows first -->
+  <line x1="230" y1="96" x2="310" y2="96" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ck-arrow)"/>
+  <rect x="252" y="76" width="37" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="270" y="85" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SPANS</text>
+  <line x1="490" y1="96" x2="570" y2="96" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ck-arrow)"/>
+  <rect x="502" y="76" width="56" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="530" y="85" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SEGMENTS</text>
+  <line x1="660" y1="128" x2="660" y2="208" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ck-arrow)"/>
+  <rect x="668" y="162" width="43" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="672" y="171" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.06em">TOKENS</text>
+  <line x1="750" y1="240" x2="830" y2="240" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ck-arrow)"/>
+  <rect x="766" y="220" width="49" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="790" y="229" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">RECOVER</text>
+  <line x1="660" y1="272" x2="660" y2="352" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ck-arrow)"/>
+  <rect x="668" y="306" width="80" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="672" y="315" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.06em">KEEP SUDACHI</text>
+  <path d="M 920 288 V 376 Q 920 384 912 384 H 752" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ck-arrow)"/>
+  <rect x="786" y="364" width="93" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="832" y="373" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">LATTICE RESULT</text>
+  <line x1="570" y1="384" x2="490" y2="384" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ck-arrow)"/>
+  <rect x="506" y="364" width="49" height="12" rx="2" fill="#f5f5f5"/>
+  <text x="530" y="373" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ORDERED</text>
+  <!-- nodes -->
+  <g>
+  <rect x="50" y="64" width="180" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="50" y="64" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="58" y="70" width="27" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+  <text x="71" y="79" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">PRE</text>
+  <text x="140" y="100" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Normalise</text>
+  <text x="140" y="116" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">NFKC · custom-term spans</text>
+  </g>
+  <g>
+  <rect x="310" y="64" width="180" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="310" y="64" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="318" y="70" width="27" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+  <text x="331" y="79" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">PRE</text>
+  <text x="400" y="100" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Split</text>
+  <text x="400" y="116" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">brackets · connectors · edges</text>
+  </g>
+  <g>
+  <rect x="570" y="64" width="180" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="570" y="64" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="578" y="70" width="27" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+  <text x="591" y="79" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">TOK</text>
+  <text x="660" y="100" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Sudachi mode C</text>
+  <text x="660" y="116" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">longest dictionary units</text>
+  </g>
+  <g>
+  <rect x="570" y="208" width="180" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="570" y="208" width="180" height="64" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
+  <rect x="578" y="214" width="37" height="12" rx="2" fill="none" stroke="rgba(235,108,54,0.5)" stroke-width="0.8"/>
+  <text x="596" y="223" fill="#eb6c36" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SCORE</text>
+  <text x="660" y="244" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Score the pieces</text>
+  <text x="660" y="260" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">good vs bad · brackets = 0</text>
+  </g>
+  <g>
+  <rect x="830" y="208" width="180" height="80" rx="6" fill="#f5f5f5"/>
+  <rect x="830" y="208" width="180" height="80" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.2"/>
+  <rect x="838" y="214" width="24" height="12" rx="2" fill="none" stroke="rgba(235,108,54,0.5)" stroke-width="0.8"/>
+  <text x="850" y="223" fill="#eb6c36" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DP</text>
+  <text x="920" y="244" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Lattice best split</text>
+  <text x="920" y="260" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">DP over word scores</text>
+  <text x="920" y="274" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">else one unknown chunk</text>
+  </g>
+  <g>
+  <rect x="570" y="352" width="180" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="570" y="352" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="578" y="358" width="32" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/>
+  <text x="594" y="367" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">POST</text>
+  <text x="660" y="388" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Post-process</text>
+  <text x="660" y="404" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">suffix · version · time merges</text>
+  </g>
+  <g>
+  <rect x="310" y="352" width="180" height="64" rx="6" fill="#f5f5f5"/>
+  <rect x="310" y="352" width="180" height="64" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+  <rect x="318" y="358" width="27" height="12" rx="2" fill="none" stroke="rgba(79,93,117,0.5)" stroke-width="0.8"/>
+  <text x="331" y="367" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
+  <text x="400" y="388" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Chunks</text>
+  <text x="400" y="404" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">surface · reading · C2 C1 O</text>
+  </g>
+  <!-- legend strip -->
+  <line x1="40" y1="456" x2="1020" y2="456" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+  <text x="40" y="480" fill="#2d3142" font-size="8" font-weight="500" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+  <rect x="104" y="471" width="14" height="10" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36"/>
+  <text x="124" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Core of this design</text>
+  <rect x="245" y="471" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142"/>
+  <text x="265" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Processing step</text>
+  <rect x="367" y="471" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75"/>
+  <text x="387" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Output</text>
+  <line x1="444" y1="476" x2="464" y2="476" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#ck-arrow)"/>
+  <text x="472" y="480" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Data flow</text>
+</svg>
+</div>
+<figcaption>Sudachi's longest-unit mode runs first. Only when its pieces look like debris does the lattice search take over.</figcaption>
+</figure>
+
+<h3>When Sudachi shreds a word, search for a better split</h3>
+<p>Each piece Sudachi returns earns points. A proper noun, a foreign word, a verb or adjective, or a common word of three or more characters counts as good. A common word shorter than three characters, or a particle, auxiliary or interjection, counts as bad. If bad outweighs good, and the segment is at most 20 characters with no Latin letters, a dynamic-programming search over the segment looks for the split with the highest score. The search tries every substring of the segment against the dictionary, so its cost grows with the square of the length. A comment in the code gives that as the reason for the 20-character limit, which I wrote in the same commit as the search, on 28 January. I have not measured what longer segments would cost.</p>
+<pre>known proper noun, 4+ chars    len² × 300 + 2000
+known common word              len² × 150
+unknown run                    len × 450        (linear on purpose)</pre>
+<p>The unknown run is linear and the known words are quadratic because of two cases I worked through by hand. An unknown four-character word scores 1,800 as a whole and only 1,200 as two known two-character words, so it stays together. An unknown four-character word beside a known four-character word scores 4,200 when split and 3,600 when merged into one eight-character unknown, so the split wins. A quadratic score for unknown text would let one big blob beat the split every time. If the search finds no known word and no shorter result, the segment is kept as one unknown chunk.</p>
+
+<h3>Brackets are split off before tokenising</h3>
+<p>A reported string showed the failure. The same brand word was cut into the right pieces on its own, and cut into debris once a bracketed note followed it. The note was a proper noun, so it added good points, and those points stopped the recovery from triggering on the brand word beside it. Three fixes were on the table: a dictionary override for that one word, a lower weight for bracketed text, or splitting on brackets first. I chose the third, committed on 6 February, because it changes nothing in the scoring and matches how people read these names. Text inside any of eight bracket pairs (round, square, curly, corner and lenticular) becomes its own segment, goes through the tokenizer separately, and carries an <code>in_bracket</code> flag that sets its good score to zero. Prefixes and suffixes can no longer break or rescue the main word. Before changing the code I drafted an acceptance set of 100 variants of the reported string, with brackets, quotes, prefixes and suffixes in different places. All 100 pass today.</p>
+
+<h3>Letters stay letters</h3>
+<p>Readings are what the registry is searched by, so a wrong reading is a wrong lookup. My first version turned Latin words into kana by romaji conversion. "ABC" became エービーシー, and an initialism that is not valid romaji came out as nonsense, such as ッッウ for a three-letter code. On 6 February I changed the default to full-width letters, so "ABC" becomes ＡＢＣ, with a rules-file table for words that really have a fixed reading. The registry lists such marks in their written form.</p>
+
+<h3>Overrides, tried and removed</h3>
+<p>On 2 February I added a list of 14 whole-word overrides to the rules file to force known failures into the right split. Eleven minutes later the next commit removed them and moved the logic into the heuristics. The commit message is "refactor chunking heuristics without overrides". The new rules split where Latin letters meet katakana, join two neighbouring Latin words into one phrase, join a long-vowel mark to the kana beside it, and split a known product suffix off a mixed word. Two of the 14 came back as entries in a merge-phrase list in the same commit, so the removal was not total. A list entry fixes one string, and the failures I was fixing came as families of variants, so the logic went into the heuristics. Four more override lines were removed on 6 February.</p>
+
+<h2 id="principles"><span class="n">05</span>What the two pipelines share</h2>
+<p>Both pipelines run ordinary code on the input before the model sees it: file checks and HEIC conversion for photos, bracket splitting and rule scoring for names. Both send a strict JSON schema, and both run code on the reply. The waybill reply goes to a person who approves each row, with the raw model output kept beside the edited columns. The trademark reply goes through the guards in section 03. The cost controls differ because the systems differ. The waybill job makes one attempt per image. The trademark checker skips rows with no evidence, deduplicates by reading, caches pages for a week and counts real requests against a daily limit.</p>
+
+<h2 id="decisions"><span class="n">06</span>Key engineering decisions</h2>
+<p class="sub">Decisions that belong to one mechanism are explained where it is described: the stored prompt, the one attempt per job and the provider interface in section 02, and the brackets, the full-width letters and the overrides in section 04.</p>
+<div class="table-wrap">
+<table>
+  <colgroup><col style="width:24%"><col style="width:26%"><col></colgroup>
+  <thead><tr><th scope="col">Decision</th><th scope="col">Replaced or rejected</th><th scope="col">Reason</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">The model sees only fetched pages</th><td>My first prompt, which asked the model to run a web search at least once</td><td>The search tool was defined in the first commit but never passed to the API call, so the instruction could not be followed. I removed it on 18 December.</td></tr>
+    <tr><th scope="row">No public metasearch fallbacks</th><td>Four public metasearch instances behind the search engine</td><td>A comment in my first commit already called them unstable and said they could hang for a long time. I deleted them on 16 December.</td></tr>
+    <tr><th scope="row">Registry URLs built from readings first, search second</th><td>Search first, then fetch the results</td><td>Search results came through HTML parsing that breaks when the page changes. My local log holds 366 page loads and no failed fetch.</td></tr>
+    <tr><th scope="row">A verdict of NG needs a registration number and two more facts</th><td>Taking the model's verdict as given</td><td>A false NG blocks a name that may be free. A false 要確認 adds one manual lookup.</td></tr>
+    <tr><th scope="row">Rows deduplicated by reading before lookup</th><td>One lookup per row</td><td>In my local log the dedupe cut 3 rows to 1 nine times and 5 rows to 3 once, and chunks with the same reading get the same verdict.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="security"><span class="n">07</span>Security and data integrity</h2>
+<div class="table-wrap">
+<table>
+  <colgroup><col style="width:30%"><col></colgroup>
+  <thead><tr><th scope="col">Risk</th><th scope="col">Control</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Instructions hidden in a fetched page</th><td>The prompt names page text as data. A verdict of NG still needs a registration number that the code can match to the chunk's reading, and the merge keeps the more severe of the rule result and the model result, so an injected "return OK" cannot lower a verdict.</td></tr>
+    <tr><th scope="row">The model contradicting its own evidence</th><td>Post-call guards in both directions, covered by pytest cases for demotion, promotion and cross-row alignment.</td></tr>
+    <tr><th scope="row">Losing the original model output when a person edits</th><td>The waybill table keeps the raw model JSON in its own column. Edits go to the typed columns, so the original stays available for an accuracy review.</td></tr>
+    <tr><th scope="row">Bad uploads</th><td>The waybill API validates the file as an image under 50 MB, the same limit as the server, whitelists the reader name, and lists the mass-assignable columns. A status update is checked against the five known states.</td></tr>
+    <tr><th scope="row">Secrets</th><td>Keys, processor ids and credentials are read from the environment only. The request log drops the image before writing the payload.</td></tr>
+    <tr><th scope="row">Being blocked by the registry</th><td>Per-host rate limit, negative cache, circuit breaker and a daily quota. The browser fallback is capped at two pages per job.</td></tr>
+    <tr><th scope="row">A restart losing queued work</th><td>Jobs persist to a file and pending ones are requeued at start. Quota commits are atomic and idempotent per job.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="verification"><span class="n">08</span>How it is verified</h2>
+<div class="cards">
+  <div class="card"><h3><span class="dot accent"></span>Chunker regression sets</h3><p>I ran two scripts from the repository on a copy of it. The feedback-summary script has 37 cases and passes 37 of 37. The larger script has 137 and passes 137 of 137: 19 originally reported strings, 8 linguistic cases, 100 bracket and affix variants and 10 regressions from the CSV scan. Both scripts live in the project's run directory, which git ignores.</p><p>I also scanned 10,208 strings from 22 CSV files. The scan flags an empty result, a leftover single-character particle, a chunk longer than 12 characters and five hiragana fragments I had seen split wrongly. It flagged 19 strings, all for length, and none matched the five fragments. The blacklist has five entries, so "no wrong split" means only that none of those five appeared.</p></div>
+  <div class="card"><h3><span class="dot ink"></span>Guard tests</h3><p>Ten pytest cases pass in 1.7 seconds. The two test files are untracked. Both files were last saved on 16 February, the day of the last five commits, and I never added them. Nothing in the repository says why. They cover reading-key deduplication, remapping model results between rows, the registration-evidence guard, cross-row consistency and the text of the prompt.</p></div>
+  <div class="card"><h3><span class="dot"></span>Waybill service</h3><p>50 PHPUnit test methods in 8 files, using faked HTTP, a faked disk and in-memory SQLite. In a clean export of the last commit with no environment file, the run ended with "Tests: 50, Assertions: 124, Errors: 1, Failures: 1", so 48 pass. The home-page test needs an application key and the built frontend manifest, and the build folder is git-ignored. The upload test runs the queue job inline, because the test config uses the sync queue, and the job calls the model. That test has no HTTP fake. With no key configured it returned a 500, and with a key it would call the real model.</p></div>
+</div>
+<p>A generated corpus of 5,000 names in six patterns (brand plus category, prefix and suffix, sentences, brackets, adjective plus category, long katakana) runs through the chunker in 0.81 seconds, 13,545 chunks in total with no empty result. The run catches crashes and empty results. It cannot tell me whether a split is right. I measured it on one laptop core, and the Sudachi dictionary was the full one.</p>
+
+<h2 id="cost"><span class="n">09</span>Cost and rate budget</h2>
+<p>I have no billing data for either system, so I leave out a model cost per document. What I can give is the shape of the budget.</p>
+<ul>
+  <li><b>Trademark requests.</b> The worst case per input is min(5, hints + 1) scrape requests plus up to 5 searches, so at most 10. The 10 is the sum of those two caps, and I did not derive it from a provider limit. One day's quota file in the dev logs shows 79 requests for 28 eligible inputs across three jobs, about 2.8 each. Against the 20,000 per day safe limit, the worst case is 2,000 inputs a day and the logged case is far below that.</li>
+  <li><b>Model calls.</b> Only rows with a registration signal reach the model. In the dev logs 72 of 90 collected contexts had one. Estimated message sizes in 31 logged calls had a median near 1,900 tokens and a maximum near 20,400.</li>
+  <li><b>Waybills.</b> The design document assumed 3,000 slips a month at up to 10,000 tokens each, which is 30 million tokens, and put model spend at roughly 3 to 10 dollars a month. That is a planning estimate and I have no measured spend. The model setting defaults to a small model tier.</li>
+</ul>
+<p class="note">The 92% cache figure is 337 of 366 page loads, from repeated test inputs over three days, so a production hit rate would be lower. Context collection took a median of 5 ms, a 90th percentile of 5.5 s and a maximum of 16 s over 90 contexts. The tail is a cache miss followed by a fetch.</p>
+
+<h2 id="role"><span class="n">10</span>My role</h2>
+<p>I was the only author of both repositories: 9 commits from 14 January to 11 February 2026 for the waybill reader, 26 from 12 December 2025 to 16 February 2026 for the trademark checker. In git that is about 8,700 lines added in the first and 12,000 in the second, with lock files, generated assets and sample data left out. I wrote the waybill design document (282 lines in the first commit) and the schema and prompt contract. I wrote the queue job and its timeouts, the scraping engine, the quota file and the install and deploy scripts. The chunker grew from 273 to 1,722 lines over 11 commits, the model client from 612 to 2,247 and the API module from 540 to 1,039. I also wrote the verification screen and the report exporter.</p>
+<p>I worked with an AI coding assistant for exploration and audits. Some of the audit reports in the repository came from it, and I used them as review input.</p>
+
+<h2 id="limits"><span class="n">11</span>Limits and next steps</h2>
+<ul>
+  <li><b>No ground-truth accuracy.</b> Neither system has a labelled set with a measured score. The 98%, 95% and 92% numbers in the waybill runbook are targets. For the trademark checker the regression sets check chunk boundaries, and nothing checks verdicts against a lawyer's opinion. The next step is a golden set per system, with exact match and character error rate for waybill fields.</li>
+  <li><b>The waybill confidence score is always 0.</b> The job maps a <code>confidence</code> flag to 90, 70 or 40, but the strict schema that shipped has no such field, so the flag never arrives. The design document's plans for format checks on postal code and phone, for shrinking large images and for throttling model calls did not make it into the code. Every row goes to a person, which is safe and slower than it needs to be.</li>
+  <li><b>Logs hold personal data.</b> The first version writes the full model response, with names, addresses and phones, to the application log. It needs redaction before real use.</li>
+  <li><b>The second reader is new.</b> The provider interface, the factory and the trained-extractor class are written but uncommitted, and the existing job tests do not yet match the new constructor. Nothing in the repository says why I have not committed them.</li>
+  <li><b>The prompt is not versioned.</b> It lives on the model platform. A change there cannot be reviewed or rolled back from the repository.</li>
+  <li><b>Registry coupling.</b> Table slicing keys on Japanese section headings of one registry's pages, reached through a text-reader proxy. A layout change degrades extraction before anything errors.</li>
+  <li><b>Fetching limits.</b> The browser fallback is serialised by one lock, so six workers that all need it could wait up to 6 × 15 s. Backoff does not read <code>Retry-After</code>, and the negative cache keys on the URL, so a blocked host is still tried on its other pages. The quota file is guarded by a thread lock, so it assumes one server process.</li>
+  <li><b>Chunker limit.</b> An all-katakana store-chain name of eight characters came back as two chunks in my run. I have not traced the cause. When a known brand is split in two, each half is looked up on its own and neither carries the full brand reading.</li>
+</ul>
+
+<footer>Japanese Document AI · technical proposal · © 2026 Huy Văn · CC BY 4.0</footer>
+</main>
+</body>
+</html>
